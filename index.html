@@ -1,0 +1,460 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boost Card - Investor Pitch Deck</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-blue: #1E3A8A;
+      --accent-green: #10B981;
+      --bg-light: #F3F4F6;
+    }
+    body { scroll-behavior: smooth; font-family: 'Inter', sans-serif; }
+    h1, h2, h3 { font-family: 'Poppins', sans-serif; }
+    .section { min-height: 100vh; padding: 4rem 1rem; }
+    .sidebar { position: fixed; top: 0; left: 0; height: 100%; width: 250px; z-index: 100; transform: translateX(-100%); transition: transform 0.3s ease; }
+    .sidebar-open { transform: translateX(0); }
+    .nav-link:hover { color: var(--accent-green); }
+    .fade-in { opacity: 0; transform: translateY(20px); transition: opacity 0.5s ease, transform 0.5s ease; }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+    @media (min-width: 1024px) { .sidebar { transform: translateX(0); } .toggle-sidebar { display: none; } }
+    .chart-container { max-width: 600px; margin: 0 auto; }
+    .table-container { overflow-x: auto; }
+    .btn { transition: background-color 0.3s ease, transform 0.2s ease; }
+    .btn:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body class="bg-[var(--bg-light)]">
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="sidebar bg-[var(--primary-blue)] text-white p-6">
+    <h2 class="text-2xl font-bold mb-6">Boost Card</h2>
+    <nav>
+      <ul class="space-y-4">
+        <li><a href="#title" class="nav-link text-lg hover:text-[var(--accent-green)]">Title & Vision</a></li>
+        <li><a href="#problem" class="nav-link text-lg hover:text-[var(--accent-green)]">Problem</a></li>
+        <li><a href="#solution" class="nav-link text-lg hover:text-[var(--accent-green)]">Solution</a></li>
+        <li><a href="#market" class="nav-link text-lg hover:text-[var(--accent-green)]">Market</a></li>
+        <li><a href="#competitive" class="nav-link text-lg hover:text-[var(--accent-green)]">Competitive</a></li>
+        <li><a href="#architecture" class="nav-link text-lg hover:text-[var(--accent-green)]">Architecture</a></li>
+        <li><a href="#gtm" class="nav-link text-lg hover:text-[var(--accent-green)]">GTM</a></li>
+        <li><a href="#revenue" class="nav-link text-lg hover:text-[var(--accent-green)]">Revenue</a></li>
+        <li><a href="#roadmap" class="nav-link text-lg hover:text-[var(--accent-green)]">Roadmap</a></li>
+        <li><a href="#projections" class="nav-link text-lg hover:text-[var(--accent-green)]">Projections</a></li>
+        <li><a href="#team" class="nav-link text-lg hover:text-[var(--accent-green)]">Team</a></li>
+        <li><a href="#ask" class="nav-link text-lg hover:text-[var(--accent-green)]">Ask</a></li>
+        <li><a href="#exit" class="nav-link text-lg hover:text-[var(--accent-green)]">Exit</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Mobile Sidebar Toggle -->
+  <button id="toggle-sidebar" class="toggle-sidebar fixed top-4 left-4 z-50 bg-[var(--accent-green)] text-white p-2 rounded-md lg:hidden">
+    ☰
+  </button>
+
+  <!-- Main Content -->
+  <main class="lg:ml-[250px]">
+    <!-- Slide 1: Title & Vision -->
+    <section id="title" class="section bg-gradient-to-b from-[var(--primary-blue)] to-blue-700 text-white flex items-center justify-center">
+      <div class="container mx-auto text-center fade-in">
+        <h1 class="text-5xl md:text-6xl font-bold mb-4">Boost Card</h1>
+        <h2 class="text-2xl md:text-3xl mb-4">The AI-Powered Global Financial Passport</h2>
+        <p class="text-xl mb-2">Financial Freedom Without Borders</p>
+        <p class="text-lg mb-2">Founder: Mahamudul Hasan</p>
+        <p class="text-lg mb-4">Valuation: $15–20M Pre-Money | Raising $1M Seed</p>
+        <p class="text-xl md:text-2xl font-semibold italic">"Borderless debit, credit, remittance, and FX powered by AI credit scoring for 2B+ unbanked."</p>
+        <a href="#ask" class="btn inline-block mt-6 bg-[var(--accent-green)] text-white py-2 px-6 rounded-lg">Learn More</a>
+      </div>
+    </section>
+
+    <!-- Slide 2: The Problem -->
+    <section id="problem" class="section bg-white">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">The Problem</h2>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li>2B+ unbanked/underbanked lack access to credit and global banking.</li>
+          <li>Migrant workers lose $40B annually to 8–12% remittance fees.</li>
+          <li>KYC duplication slows cross-border onboarding.</li>
+          <li>Traditional credit scoring ignores gig workers and immigrants.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Slide 3: The Solution -->
+    <section id="solution" class="section bg-[var(--bg-light)]">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">The Solution</h2>
+        <p class="text-xl mb-4">Boost Card Features:</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">Global Debit + Credit</p>
+            <p>Accepted in 190+ countries.</p>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">BoostScore™ AI</p>
+            <p>Builds credit from rent, bills, and alternative income.</p>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">Reusable KYC Token</p>
+            <p>Seamless onboarding across borders.</p>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">Real-Time FX & Remittance</p>
+            <p>190+ currencies, 0.3–1% spread, 0.5–2% fees.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4: Market Opportunity -->
+    <section id="market" class="section bg-white">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Market Opportunity</h2>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li><strong>TAM</strong>: $1.9T (global fintech, remittance, FX markets).</li>
+          <li><strong>SAM</strong>: $300B (USA, UAE, EU, Singapore, Australia, Africa, South Asia).</li>
+          <li><strong>SOM</strong>: $20B within 3–5 years (50M+ users).</li>
+        </ul>
+        <div class="chart-container mt-6">
+          <canvas id="marketChart"></canvas>
+          <p class="text-sm text-gray-500 mt-2 text-center">Targeting $20B SOM by capturing 50M+ users in 3–5 years.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5: Competitive Advantage -->
+    <section id="competitive" class="section bg-[var(--bg-light)]">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Competitive Advantage</h2>
+        <div class="table-container">
+          <table class="w-full text-lg border-collapse bg-white rounded-lg shadow-md">
+            <thead>
+              <tr class="bg-[var(--primary-blue)] text-white">
+                <th class="p-3">Feature</th>
+                <th class="p-3">Boost Card</th>
+                <th class="p-3">Wise</th>
+                <th class="p-3">Revolut</th>
+                <th class="p-3">Remitly</th>
+                <th class="p-3">Nova Credit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b">
+                <td class="p-3">Debit + Credit</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">❌</td>
+              </tr>
+              <tr class="border-b bg-gray-50">
+                <td class="p-3">AI Credit Scoring</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">✅</td>
+              </tr>
+              <tr class="border-b">
+                <td class="p-3">Global KYC Token</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">❌</td>
+              </tr>
+              <tr class="border-b bg-gray-50">
+                <td class="p-3">Real-Time FX</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">❌</td>
+              </tr>
+              <tr>
+                <td class="p-3">Low-Fee Remittance</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">❌</td>
+                <td class="p-3 text-center">✅</td>
+                <td class="p-3 text-center">❌</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6: Product Architecture -->
+    <section id="architecture" class="section bg-white">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Product Architecture</h2>
+        <p class="text-lg text-gray-700 mb-4">A seamless flow from user interface to card issuance:</p>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li><strong>Mobile App/Wallet</strong>: User-friendly frontend for transactions.</li>
+          <li><strong>AI BoostScore™ Engine</strong>: Proprietary AI for credit scoring.</li>
+          <li><strong>Real-Time FX Layer</strong>: Supports 190+ currencies with low spreads.</li>
+          <li><strong>Reusable KYC Token</strong>: Streamlined onboarding via Plaid integration.</li>
+          <li><strong>Card Issuance</strong>: Partnerships with Visa/Mastercard for global cards.</li>
+        </ul>
+        <p class="text-sm text-gray-500 mt-4">Note: Create a flowchart in Figma/Canva (App → AI → FX → KYC → Card) and replace this text with the image.</p>
+      </div>
+    </section>
+
+    <!-- Slide 7: Go-To-Market Strategy -->
+    <section id="gtm" class="section bg-[var(--bg-light)]">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Go-To-Market Strategy</h2>
+        <p class="text-lg text-gray-700 mb-4">By Region:</p>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li><strong>USA</strong>: Partner with Upwork, Uber, and diaspora organizations.</li>
+          <li><strong>UAE/GCC</strong>: Tie-ups with Emirates NBD, labor agencies.</li>
+          <li><strong>EU</strong>: Freelance platforms (e.g., Fiverr), SME banking partnerships.</li>
+          <li><strong>Singapore</strong>: Digital banking license partners (e.g., DBS).</li>
+          <li><strong>Australia</strong>: Migrant communities, travel sector tie-ups.</li>
+          <li><strong>Africa</strong>: Mobile money integration (e.g., M-Pesa).</li>
+          <li><strong>South Asia</strong>: Microfinance institutions, remittance cash-out networks.</li>
+        </ul>
+        <div class="mt-6">
+          <img src="https://via.placeholder.com/600x300?text=GTM+World+Map" alt="GTM World Map" class="mx-auto rounded-lg shadow-md">
+          <p class="text-sm text-gray-500 mt-2 text-center">Replace with world map highlighting USA, UAE, EU, etc.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 8: Revenue Model -->
+    <section id="revenue" class="section bg-white">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Revenue Model</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-[var(--bg-light)] p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">Interchange Fees</p>
+            <p>2.5–3%</p>
+          </div>
+          <div class="bg-[var(--bg-light)] p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">FX Spread</p>
+            <p>0.3–1%</p>
+          </div>
+          <div class="bg-[var(--bg-light)] p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">Remittance Margin</p>
+            <p>0.5–2%</p>
+          </div>
+          <div class="bg-[var(--bg-light)] p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">API Licensing</p>
+            <p>BoostScore™ subscriptions</p>
+          </div>
+          <div class="bg-[var(--bg-light)] p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">Subscriptions</p>
+            <p>$5–10/month</p>
+          </div>
+          <div class="bg-[var(--bg-light)] p-4 rounded-lg shadow-md">
+            <p class="text-lg font-semibold">BNPL & Microloans</p>
+            <p>Interest-based revenue</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 9: Scaling Roadmap -->
+    <section id="roadmap" class="section bg-[var(--bg-light)]">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Scaling Roadmap</h2>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li><strong>0–6 Months</strong>: MVP launch in UAE, USA, Singapore; secure regulatory licenses.</li>
+          <li><strong>6–18 Months</strong>: Expand to 10 regions, integrate with payroll platforms (e.g., Gusto).</li>
+          <li><strong>18–36 Months</strong>: 50M+ users, $20B SOM capture, B2B API licensing.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Slide 10: Financial Projections -->
+    <section id="projections" class="section bg-white">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Financial Projections</h2>
+        <p class="text-lg text-gray-700 mb-4">5-Year Outlook:</p>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li>Year 1: 500K users, $10M revenue.</li>
+          <li>Year 3: 10M users, $100M revenue.</li>
+          <li>Year 5: 50M users, $1B revenue.</li>
+          <li>CAC: $20 | LTV: $200 | Gross Margin: 70%.</li>
+        </ul>
+        <div class="chart-container mt-6">
+          <canvas id="growthChart"></canvas>
+          <p class="text-sm text-gray-500 mt-2 text-center">Aiming for $1B revenue by Year 5, contributing to $20B SOM.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 11: Team -->
+    <section id="team" class="section bg-[var(--bg-light)]">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Team</h2>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li><strong>Founder</strong>: Mahamudul Hasan (Fintech Entrepreneur).</li>
+          <li><strong>Key Hires Planned</strong>: CTO (AI/ML expertise), Head of Compliance (KYC/AML), Partnerships Lead (fintech/banking).</li>
+          <li><strong>Advisors</strong>: Seeking fintech and regulatory experts.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Slide 12: Financial Ask -->
+    <section id="ask" class="section bg-white">
+      <div class="container mx-auto fade-in">
+        <h2 class="text-4xl font-bold text-[var(--primary-blue)] mb-6">Financial Ask</h2>
+        <ul class="list-disc list-inside text-lg space-y-3 text-gray-700">
+          <li><strong>Raise</strong>: $1M seed at $15–20M pre-money valuation.</li>
+          <li><strong>Use of Funds</strong>:</li>
+          <ul class="list-circle list-inside ml-6 space-y-2">
+            <li>40%: Licensing and regulatory approvals.</li>
+            <li>30%: AI BoostScore™ engine development.</li>
+            <li>20%: FX/remittance infrastructure.</li>
+            <li>10%: Employer onboarding and marketing.</li>
+          </ul>
+          <li><strong>Valuation Justification</strong>: Based on $20B SOM, unique AI + KYC tech, and early-stage fintech comparables.</li>
+        </ul>
+        <a href="mailto:contact@boostcard.com" class="btn inline-block mt-6 bg-[var(--accent-green)] text-white py-2 px-6 rounded-lg">Contact Us</a>
+      </div>
+    </section>
+
+    <!-- Slide 13: Exit Strategy & Closing -->
+    <section id="exit" class="section bg-gradient-to-b from-[var(--primary-blue)] to-blue-700 text-white flex items-center justify-center">
+      <div class="container mx-auto text-center fade-in">
+        <h2 class="text-4xl font-bold mb-6">Exit Strategy & Closing</h2>
+        <p class="text-lg mb-4"><strong>Exit</strong>: IPO or acquisition by Visa, Mastercard, PayPal, or regional banks in 5–7 years.</p>
+        <p class="text-xl md:text-2xl font-semibold italic">"Boost Card unlocks financial freedom for 2B+ people, capturing $20B in market share with the world’s first AI-powered, borderless financial passport."</p>
+        <a href="#title" class="btn inline-block mt-6 bg-[var(--accent-green)] text-white py-2 px-6 rounded-lg">Back to Top</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Sidebar Toggle
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggle-sidebar');
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('sidebar-open');
+    });
+
+    // Fade-in Animation on Scroll
+    const fadeIns = document.querySelectorAll('.fade-in');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+    fadeIns.forEach(el => observer.observe(el));
+
+    // Financial Projections Chart
+    const growthCtx = document.getElementById('growthChart').getContext('2d');
+    new Chart(growthCtx, {
+      type: 'line',
+      data: {
+        labels: ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5'],
+        datasets: [
+          {
+            label: 'Users (M)',
+            data: [0.5, 2, 10, 25, 50],
+            borderColor: '#10B981',
+            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+            fill: true,
+            tension: 0.4
+          },
+          {
+            label: 'Revenue ($M)',
+            data: [10, 50, 100, 500, 1000],
+            borderColor: '#1E3A8A',
+            backgroundColor: 'rgba(30, 58, 138, 0.2)',
+            fill: true,
+            tension: 0.4
+          }
+        ]
+      },
+      options: {
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: 'Users (M) / Revenue ($M)' },
+            grid: { display: true }
+          },
+          x: {
+            title: { display: true, text: 'Years' },
+            grid: { display: false }
+          }
+        },
+        plugins: {
+          legend: { position: 'top' },
+          title: { display: true, text: 'Boost Card Growth Projections', font: { size: 16 } },
+          tooltip: { enabled: true }
+        }
+      }
+    });
+
+    // TAM/SAM/SOM Pie Chart
+    const marketCtx = document.getElementById('marketChart').getContext('2d');
+    new Chart(marketCtx, {
+      type: 'pie',
+      data: {
+        labels: ['TAM ($1900B)', 'SAM ($300B)', 'SOM ($20B)'],
+        datasets: [{
+          data: [1900, 300, 20],
+          backgroundColor: ['#1E3A8A', '#10B981', '#D1D5DB'],
+          borderColor: '#FFFFFF',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        plugins: {
+          legend: { position: 'top' },
+          title: { display: true, text: 'Market Opportunity ($B)', font: { size: 16 } },
+          tooltip: { enabled: true }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
